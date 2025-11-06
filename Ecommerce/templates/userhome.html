@@ -1,0 +1,349 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zstore - Shop Now</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{% static 'css/style.css' %}" rel="stylesheet">
+  <style>
+    /* Submenu Positioning for Categories Dropdown */
+    .dropdown-submenu {
+      position: relative;
+    }
+    .dropdown-submenu .dropdown-menu {
+      top: 0;
+      left: 100%;
+      margin-top: -1px;
+      border-radius: 0 12px 12px 12px;
+      min-width: 200px;
+    }
+    .dropdown-submenu:hover > .dropdown-menu {
+      display: block;
+    }
+    @media (max-width: 992px) {
+      .dropdown-submenu .dropdown-menu {
+        position: static;
+        float: none;
+        left: auto;
+        top: auto;
+        margin-top: 0;
+        border-radius: 12px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+      }
+    }
+  </style>
+</head>
+<body class="public-body">
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg user-navbar">
+    <div class="container">
+      <a class="navbar-brand" href="{% url 'userhome' %}">Zstore</a>
+      <div class="d-flex align-items-center gap-3">
+        <form method="get" class="search-container">
+          <div class="input-group">
+            <input type="text" name="q" class="form-control search-input"
+                   placeholder="Search products..." value="{{ request.GET.q }}">
+            <button class="btn search-btn">Search</button>
+          </div>
+        </form>
+        <a href="{% url 'view_cart' %}" class="btn btn-light position-relative">
+          Cart
+          {% if cart_count > 0 %}
+            <span class="cart-badge">{{ cart_count }}</span>
+          {% endif %}
+        </a>
+
+        <!-- User Dropdown with Categories Submenu -->
+        <div class="dropdown user-dropdown">
+          <a class="dropdown-toggle text-white d-flex align-items-center text-decoration-none"
+             data-bs-toggle="dropdown">
+            {% if request.user.costumer.profile_pic %}
+              <img src="{{ request.user.costumer.profile_pic.url }}" class="user-icon me-2">
+            {% else %}
+              <div class="user-icon bg-primary d-flex align-items-center justify-content-center text-white me-2">
+                {{ request.user.first_name|slice:":1"|upper|default:"U" }}
+              </div>
+            {% endif %}
+            {{ request.user.first_name|default:request.user.username }}
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{% url 'update_profile' %}">Update Profile</a></li>
+
+            <!-- Categories Submenu -->
+            <li class="dropdown-submenu">
+              <a class="dropdown-item dropdown-toggle" href="#" data-bs-toggle="dropdown">Categories</a>
+              <ul class="dropdown-menu">
+                {% for cat in categories %}
+                  {% if cat.product_set.count > 0 %}
+                    <li>
+                      <a class="dropdown-item" href="{% url 'category_view' cat.id %}">
+                        {{ cat.name }} <span class="text-muted small">({{ cat.product_set.count }})</span>
+                      </a>
+                    </li>
+                  {% endif %}
+                {% empty %}
+                  <li><a class="dropdown-item text-muted" href="#">No categories available</a></li>
+                {% endfor %}
+              </ul>
+            </li>
+
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item logout-btn-dropdown" href="{% url 'logout' %}">Logout</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Toast Container -->
+  <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100;">
+    <!-- Toasts will be dynamically added here -->
+  </div>
+
+  <!-- PRODUCT SLIDESHOW -->
+  <div class="container-fluid px-4 mt-4">
+    <div class="slideshow-container home-slideshow position-relative">
+      {% for p in products %}
+        <div class="slide {% if forloop.first %}active{% endif %}">
+          <img src="{{ p.image.url }}" alt="{{ p.name }}" class="img-fluid">
+          <div class="slide-caption">
+            <h3 class="mb-1">{{ p.name }}</h3>
+            <p class="price mb-2">₹{{ p.price }}</p>
+            <span class="badge bg-danger fs-6 px-3 py-2">SPECIAL OFFER!</span>
+          </div>
+        </div>
+      {% empty %}
+        <div class="slide active text-center text-white py-5">
+          <p>No products available for slideshow.</p>
+        </div>
+      {% endfor %}
+
+      <a class="prev" onclick="changeHomeSlide(-1)"></a>
+      <a class="next" onclick="changeHomeSlide(1)"></a>
+    </div>
+  </div>
+
+  <!-- Hero Banner -->
+  <div class="container-fluid px-4">
+    <div class="hero-banner">
+      <div>
+        <h1>Exclusive Deals Await!</h1>
+        <p>Up to 50% off on selected items</p>
+        <a href="#categories" class="btn">Shop Now</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="container" id="categories">
+    <h2 class="text-center mb-5">Shop by Category</h2>
+    <div class="category-grid">
+      {% for cat in categories %}
+        {% if cat.product_set.count > 0 %}
+          {% with first_product=cat.product_set.first %}
+            <a href="{% url 'category_view' cat.id %}" class="text-decoration-none">
+              <div class="category-card">
+                {% if first_product.image %}
+                  <img src="{{ first_product.image.url }}" alt="{{ cat.name }}">
+                {% else %}
+                  <img src="{% static 'images/placeholder.jpg' %}" alt="{{ cat.name }}">
+                {% endif %}
+                <div class="card-body">
+                  <h5>{{ cat.name }}</h5>
+                  <p>{{ cat.product_set.count }} products</p>
+                </div>
+              </div>
+            </a>
+          {% endwith %}
+        {% endif %}
+      {% empty %}
+        <p class="text-center text-muted">No categories yet.</p>
+      {% endfor %}
+    </div>
+
+    <h2 class="text-center mt-5 mb-4">All Products</h2>
+    <div class="product-grid">
+      {% for product in products %}
+        <div class="product-card">
+          {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}">
+          {% endif %}
+          <div class="card-body">
+            <h6>{{ product.name }}</h6>
+            <p class="price">₹{{ product.price }}</p>
+
+            {% if product.inventory and product.inventory.available_stock > 0 %}
+              <form class="add-to-cart-form mt-3" data-product-id="{{ product.id }}">
+                {% csrf_token %}
+                <div class="quantity-control">
+                  <button type="button" class="minus-btn">−</button>
+                  <input type="text" name="quantity" value="1" class="quantity-input" readonly>
+                  <button type="button" class="plus-btn">+</button>
+                </div>
+                <button type="submit" class="btn btn-add-cart">Add to Cart</button>
+              </form>
+
+              {% if product.inventory.available_stock < 10 %}
+                <p class="text-danger small mt-2 fw-bold">
+                  Limited Stock! Only {{ product.inventory.available_stock }} left
+                </p>
+              {% endif %}
+            {% else %}
+              <button class="btn btn-secondary mt-3 w-100" disabled>Out of Stock</button>
+              <p class="text-danger small mt-2 fw-bold">Currently unavailable</p>
+            {% endif %}
+          </div>
+        </div>
+      {% empty %}
+        <p class="text-center text-muted">No products available.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- BOOTSTRAP JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- CART QUANTITY & AJAX -->
+  <script>
+    document.querySelectorAll('.product-card').forEach(card => {
+      const minus = card.querySelector('.minus-btn');
+      const plus  = card.querySelector('.plus-btn');
+      const input = card.querySelector('.quantity-input');
+      if (minus && plus && input) {
+        plus.addEventListener('click', () => input.value = parseInt(input.value) + 1);
+        minus.addEventListener('click', () => {
+          if (parseInt(input.value) > 1) input.value = parseInt(input.value) - 1;
+        });
+      }
+    });
+
+    document.querySelectorAll('.add-to-cart-form').forEach(form => {
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const productId = form.dataset.productId;
+        const quantity  = form.querySelector('.quantity-input').value;
+        const csrf      = form.querySelector('[name=csrfmiddlewaretoken]').value;
+        const res = await fetch(`/add_to_cart/${productId}/`, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+          body: new URLSearchParams({ quantity })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const cartCount = data.cart_count || 0;
+          const cartBadges = document.querySelectorAll('.cart-badge');
+          
+          if (cartCount > 0) {
+            cartBadges.forEach(badge => {
+              badge.textContent = cartCount;
+              badge.style.display = '';
+            });
+            if (cartBadges.length === 0) {
+              const cartLink = document.querySelector('a[href*="view_cart"]');
+              if (cartLink) {
+                const badge = document.createElement('span');
+                badge.className = 'cart-badge';
+                badge.textContent = cartCount;
+                cartLink.appendChild(badge);
+              }
+            }
+          } else {
+            cartBadges.forEach(badge => badge.remove());
+          }
+
+          const productName = form.closest('.product-card').querySelector('h6').textContent;
+          const toast = document.createElement('div');
+          toast.className = 'toast align-items-center text-white bg-success border-0';
+          toast.setAttribute('role', 'alert');
+          toast.setAttribute('aria-live', 'assertive');
+          toast.setAttribute('aria-atomic', 'true');
+          toast.innerHTML = `
+            <div class="d-flex">
+              <div class="toast-body">
+                ${quantity} × ${productName} added to cart!
+              </div>
+              <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+          `;
+          
+          let toastContainer = document.querySelector('.toast-container');
+          if (!toastContainer) {
+            toastContainer = document.createElement('div');
+            toastContainer.className = 'toast-container position-fixed top-0 end-0 p-3';
+            toastContainer.style.zIndex = '1100';
+            document.body.appendChild(toastContainer);
+          }
+          
+          toastContainer.appendChild(toast);
+          const bsToast = new bootstrap.Toast(toast, { autohide: true, delay: 3000 });
+          bsToast.show();
+          toast.addEventListener('hidden.bs.toast', () => toast.remove());
+        }
+      });
+    });
+  </script>
+
+  <!-- USERHOME SLIDESHOW JS -->
+  <script>
+    let homeSlideIndex = 0;
+    const homeSlides   = document.querySelectorAll('.home-slideshow .slide');
+    let homeAuto;
+
+    function showHomeSlide(n) {
+      homeSlides.forEach(s => s.classList.remove('active'));
+      homeSlideIndex = (n + homeSlides.length) % homeSlides.length;
+      homeSlides[homeSlideIndex].classList.add('active');
+    }
+
+    function changeHomeSlide(dir) {
+      clearInterval(homeAuto);
+      showHomeSlide(homeSlideIndex + dir);
+      homeAuto = setInterval(() => changeHomeSlide(1), 4000);
+    }
+
+    if (homeSlides.length) {
+      showHomeSlide(0);
+      homeAuto = setInterval(() => changeHomeSlide(1), 4000);
+    }
+
+    {% if messages %}
+      {% for message in messages %}
+        const toast{{ forloop.counter }} = document.createElement('div');
+        toast{{ forloop.counter }}.className = 'toast align-items-center text-white border-0';
+        toast{{ forloop.counter }}.setAttribute('role', 'alert');
+        toast{{ forloop.counter }}.setAttribute('aria-live', 'assertive');
+        toast{{ forloop.counter }}.setAttribute('aria-atomic', 'true');
+        
+        {% if message.tags == 'error' or message.tags == 'danger' %}
+          toast{{ forloop.counter }}.classList.add('bg-danger');
+        {% elif message.tags == 'warning' %}
+          toast{{ forloop.counter }}.classList.add('bg-warning');
+        {% elif message.tags == 'success' %}
+          toast{{ forloop.counter }}.classList.add('bg-success');
+        {% else %}
+          toast{{ forloop.counter }}.classList.add('bg-info');
+        {% endif %}
+        
+        toast{{ forloop.counter }}.innerHTML = `
+          <div class="d-flex">
+            <div class="toast-body">{{ message }}</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+          </div>
+        `;
+        
+        const toastContainer = document.querySelector('.toast-container');
+        if (toastContainer) {
+          toastContainer.appendChild(toast{{ forloop.counter }});
+          const bsToast{{ forloop.counter }} = new bootstrap.Toast(toast{{ forloop.counter }}, { autohide: true, delay: 4000 });
+          bsToast{{ forloop.counter }}.show();
+          toast{{ forloop.counter }}.addEventListener('hidden.bs.toast', () => {
+            toast{{ forloop.counter }}.remove();
+          });
+        }
+      {% endfor %}
+    {% endif %}
+  </script>
+</body>
+</html>

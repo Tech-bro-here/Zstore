@@ -1,0 +1,138 @@
+{% load static %}
+{% load tz %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Purchases</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{% static 'css/style.css' %}" rel="stylesheet">
+</head>
+<body class="admin-layout">
+
+  <div class="sidebar">
+    <h3>Admin Panel</h3>
+    <ul class="nav-links">
+      <li><a href="{% url 'add_category' %}">Add Category</a></li>
+      <li><a href="{% url 'add_products' %}">Add Products</a></li>
+      <li><a href="{% url 'view_products' %}">View Products</a></li>
+      <li><a href="{% url 'inventory_overview' %}">Inventory Overview</a></li>
+      <li><a href="{% url 'user_purchases' %}" class="active">User Purchases</a></li>
+      <li><a href="{% url 'view_users' %}">View Users</a></li>
+    </ul>
+  </div>
+  <div class="logout-btn"><a href="{% url 'logout' %}">LOGOUT</a></div>
+
+  <!-- Toast Container -->
+  <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100;"></div>
+
+  <div class="main-content">
+    <h3 class="auth-title" style="color:#fff; margin-bottom: 20px;">User Purchases</h3>
+    <form method="post" action="{% url 'delete_selected_purchases' %}">
+      {% csrf_token %}
+      <div class="d-flex justify-content-between mb-3" style="max-width:1000px; width:100%;">
+        <button type="submit" class="btn btn-danger">Delete Selected</button>
+        <a href="{% url 'clear_all_purchases' %}" class="btn btn-warning"
+           onclick="return confirm('Clear all?')">Clear All</a>
+      </div>
+      <div class="admin-table">
+        <table class="table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" onclick="toggle(this)"></th>
+              <th>Order ID</th>
+              <th>User</th>
+              <th>Products</th>
+              <th>Total</th>
+              <th>Date</th>
+              <th>Feedback</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+              <tr>
+                <td>
+                  <input type="checkbox" name="selected_orders" value="{{ order.id }}">
+                </td>
+                <td>
+                  <strong>#{{ order.display_id|default:order.id|stringformat:"05d" }}</strong>
+                </td>
+                <td>{{ order.user.username }}</td>
+                <td>
+                  {% for purchase in order.purchases.all %}
+                    <div class="mb-1">
+                      <strong>{{ purchase.product.name }}</strong> 
+                      <span class="text-muted">(Qty: {{ purchase.quantity }})</span>
+                      <span class="text-primary">₹{{ purchase.total_price }}</span>
+                    </div>
+                  {% endfor %}
+                </td>
+                <td><strong>₹{{ order.total_amount }}</strong></td>
+                <td>{{ order.date_ordered|localtime|date:"d M Y, H:i" }}</td>
+                <td>
+                  {% if order.rating %}
+                    <span class="badge bg-warning text-dark">{{ order.rating }}/5 ⭐</span>
+                  {% else %}
+                    <span class="text-muted">-</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="text-center text-muted">No purchases</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    function toggle(source) {
+      const checkboxes = document.getElementsByName('selected_orders');
+      checkboxes.forEach(cb => cb.checked = source.checked);
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Convert Django messages to toast notifications
+    // eslint-disable-next-line
+    {% if messages %}
+      {% for message in messages %}
+        const toast{{ forloop.counter }} = document.createElement('div');
+        toast{{ forloop.counter }}.className = 'toast align-items-center text-white border-0';
+        toast{{ forloop.counter }}.setAttribute('role', 'alert');
+        toast{{ forloop.counter }}.setAttribute('aria-live', 'assertive');
+        toast{{ forloop.counter }}.setAttribute('aria-atomic', 'true');
+        
+        {% if message.tags == 'error' or message.tags == 'danger' %}
+          toast{{ forloop.counter }}.classList.add('bg-danger');
+        {% elif message.tags == 'warning' %}
+          toast{{ forloop.counter }}.classList.add('bg-warning');
+        {% elif message.tags == 'success' %}
+          toast{{ forloop.counter }}.classList.add('bg-success');
+        {% else %}
+          toast{{ forloop.counter }}.classList.add('bg-info');
+        {% endif %}
+        
+        toast{{ forloop.counter }}.innerHTML = `
+          <div class="d-flex">
+            <div class="toast-body">{{ message }}</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+          </div>
+        `;
+        
+        const toastContainer = document.querySelector('.toast-container');
+        if (toastContainer) {
+          toastContainer.appendChild(toast{{ forloop.counter }});
+          const bsToast{{ forloop.counter }} = new bootstrap.Toast(toast{{ forloop.counter }}, { autohide: true, delay: 4000 });
+          bsToast{{ forloop.counter }}.show();
+          
+          toast{{ forloop.counter }}.addEventListener('hidden.bs.toast', () => {
+            toast{{ forloop.counter }}.remove();
+          });
+        }
+      {% endfor %}
+    {% endif %}
+  </script>
+</body>
+</html>

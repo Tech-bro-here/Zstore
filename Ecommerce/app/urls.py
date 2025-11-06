@@ -1,0 +1,41 @@
+from django.urls import path
+from .import views
+
+urlpatterns = [
+   path('',views.home,name='home'),
+   path('loginpage',views.loginpage,name='loginpage'),
+   path('login_fun',views.login_fun,name='login_fun'),
+   path('adminhome',views.adminhome,name='adminhome'),
+   path('userhome',views.userhome,name='userhome'),
+   path('add_category',views.add_category,name='add_category'),
+   path('add_category_fun',views.add_category_fun,name='add_category_fun'),
+   path('add_products',views.add_products,name='add_products'),
+   path('add_product_fun',views.add_product_fun,name='add_product_fun'),
+   path('view_products',views.view_products,name='view_products'),
+   path('edit_product/<int:id>/',views.edit_product,name='edit_product'),
+   path('edit_product_fun/<int:id>/',views.edit_product_fun,name='edit_product_fun'),
+   path('delete_product/<int:id>/',views.delete_product,name='delete_product'),
+   path('signup',views.signup,name='signup'),
+   path('user_signup_fun',views.user_signup_fun,name='user_signup_fun'),
+   path('add_to_cart/<int:product_id>/', views.add_to_cart, name='add_to_cart'),
+   path('view_cart/', views.view_cart, name='view_cart'),
+   path('update_cart/<int:item_id>/', views.update_cart, name='update_cart'),
+   path('checkout/', views.checkout, name='checkout'),
+   path('logout', views.logout_fun, name='logout'),
+   path('inventory_overview/', views.inventory_overview, name='inventory_overview'),
+   path('user_purchases/', views.user_purchases, name='user_purchases'),
+   path('payout/', views.payout_page, name='payout'),
+   path('confirm_payment/', views.confirm_payment, name='confirm_payment'),
+   path('order_success/', views.order_success, name='order_success'),
+   path('clear_all_purchases/', views.clear_all_purchases, name='clear_all_purchases'),
+   path('delete_selected_purchases/', views.delete_selected_purchases, name='delete_selected_purchases'),
+   path('category_view/<int:category_id>/', views.category_view, name='category_view'),
+   path('update_profile/', views.update_profile, name='update_profile'),
+   path('about',views.about,name='about'),
+   path('contact',views.contact,name='contact'),
+   path('view_users/', views.view_users, name='view_users'),
+   path('delete-user/<int:user_id>/', views.delete_user, name='delete_user'),
+   path('remove-from-cart/<int:item_id>/', views.remove_from_cart, name='remove_from_cart'),
+
+
+]

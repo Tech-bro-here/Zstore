@@ -1,0 +1,114 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Products</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+  </head>
+  <body class="admin-layout">
+
+    <div class="sidebar">
+      <h3>Admin Panel</h3>
+      <ul class="nav-links">
+        <li><a href="{% url 'add_category' %}">Add Category</a></li>
+        <li><a href="{% url 'add_products' %}">Add Products</a></li>
+        <li><a href="{% url 'view_products' %}" class="active">View Products</a></li>
+        <li><a href="{% url 'inventory_overview' %}">Inventory Overview</a></li>
+        <li><a href="{% url 'user_purchases' %}">User Purchases</a></li>
+        <li><a href="{% url 'view_users' %}">View Users</a></li>
+      </ul>
+    </div>
+    <div class="logout-btn"><a href="{% url 'logout' %}">LOGOUT</a></div>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100;"></div>
+
+    <div class="main-content">
+      <h2 class="text-center mb-4" style="color:white;">Product List</h2>
+
+      <div class="admin-table">
+        <table class="table table-striped table-hover">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Description</th>
+              <th>Stock</th>
+              <th>Price</th>
+              <th>Category</th>
+              <th>Image</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in product %}
+              <tr>
+                <td>{{ p.name }}</td>
+                <td>{{ p.description|truncatewords:10 }}</td>
+                <td>{{ p.stock }}</td>
+                <td>₹{{ p.price }}</td>
+                <td>{{ p.category.name }}</td>
+                <td>
+                  {% if p.image %}
+                    <img src="{{ p.image.url }}" width="50" height="50">
+                  {% endif %}
+                </td>
+                <td>
+                  <a href="{% url 'edit_product' p.id %}" class="btn btn-warning btn-sm">Edit</a>
+                  <a href="{% url 'delete_product' p.id %}" class="btn btn-danger btn-sm" onclick="return confirm('Delete {{ p.name }}?')">Delete</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="text-center">No products found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // Convert Django messages to toast notifications
+      // eslint-disable-next-line
+      {% if messages %}
+        {% for message in messages %}
+          const toast{{ forloop.counter }} = document.createElement('div');
+          toast{{ forloop.counter }}.className = 'toast align-items-center text-white border-0';
+          toast{{ forloop.counter }}.setAttribute('role', 'alert');
+          toast{{ forloop.counter }}.setAttribute('aria-live', 'assertive');
+          toast{{ forloop.counter }}.setAttribute('aria-atomic', 'true');
+          
+          {% if message.tags == 'error' or message.tags == 'danger' %}
+            toast{{ forloop.counter }}.classList.add('bg-danger');
+          {% elif message.tags == 'warning' %}
+            toast{{ forloop.counter }}.classList.add('bg-warning');
+          {% elif message.tags == 'success' %}
+            toast{{ forloop.counter }}.classList.add('bg-success');
+          {% else %}
+            toast{{ forloop.counter }}.classList.add('bg-info');
+          {% endif %}
+          
+          toast{{ forloop.counter }}.innerHTML = `
+            <div class="d-flex">
+              <div class="toast-body">{{ message }}</div>
+              <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+          `;
+          
+          const toastContainer = document.querySelector('.toast-container');
+          if (toastContainer) {
+            toastContainer.appendChild(toast{{ forloop.counter }});
+            const bsToast{{ forloop.counter }} = new bootstrap.Toast(toast{{ forloop.counter }}, { autohide: true, delay: 4000 });
+            bsToast{{ forloop.counter }}.show();
+            
+            toast{{ forloop.counter }}.addEventListener('hidden.bs.toast', () => {
+              toast{{ forloop.counter }}.remove();
+            });
+          }
+        {% endfor %}
+      {% endif %}
+    </script>
+  </body>
+</html>
